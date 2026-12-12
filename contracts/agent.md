@@ -220,7 +220,7 @@ served from `internal/ai/setup_api.go`):
 | `answers_on` | `settings.ai.widget_answers` | |
 | `email_answers` | a mailbox has `ai_answers` on; listed only where that setting exists | yes |
 
-Settings > AI agent > Overview shows it until `complete`, then collapsed. The "Get set up"
+Settings > AI > AI agent shows it until `complete`, then collapsed. The "Get set up"
 checklist (`GET /v1/onboarding`) has a `setup_ai_agent` step that is done when this is `complete`.
 
 ## Report (admin)
@@ -512,6 +512,12 @@ interface McpTool {
   development instance. Calls time out after 20 s (listing 15 s); responses over 1 MB are refused;
   tool output given to the model is the text content, truncated to 8,000 characters, inside a
   `<tool_output>` data block.
+- An agent's tool call that meets its server briefly unreachable (a connection error, or
+  `502`/`503`/`504`) is tried again after 1.5 s, 3 s and 4.5 s within its 20 s: a read-only tool
+  always, another tool only when no request reached the server. The calls during one outage of a
+  server share its waits, which end at most 10 s after its first failure (an outage ends at the next
+  answer, or 30 s after the last failure). A `4xx`, a refused credential, a protocol error or a
+  tool's own error result is never retried.
 - Each tool call sends `_meta: {"opendesk/visitor": {verified, user_id?, email?, name?, contact_id,
   conversation_id}, "opendesk/workspace": {id, name}}`. Only `verified: true` sessions carry
   `user_id`/`email` from the verified identity; MCP servers should trust identity only from there,
