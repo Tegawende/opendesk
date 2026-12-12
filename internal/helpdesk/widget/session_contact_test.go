@@ -63,6 +63,23 @@ func talked(t *testing.T, e *hdtest.Env, s session, resume map[string]any) sessi
 	return r
 }
 
+// written is start and, when the session has no contact yet, the visitor's first message,
+// which makes it from what the session remembered.
+func written(t *testing.T, e *hdtest.Env, body map[string]any) session {
+	t.Helper()
+	s := start(t, e, body)
+	if s.Contact.ID != uuid.Nil {
+		return s
+	}
+	resume := map[string]any{}
+	for _, k := range []string{"key", "user_id", "user_hash"} {
+		if v, ok := body[k]; ok {
+			resume[k] = v
+		}
+	}
+	return talked(t, e, s, resume)
+}
+
 func countContacts(t *testing.T, e *hdtest.Env, wid uuid.UUID) int {
 	t.Helper()
 	var n int

@@ -9,6 +9,7 @@ package widget
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -27,7 +28,11 @@ type sessionIdentity struct {
 	Name      string         `json:"name,omitempty"`
 	AvatarURL string         `json:"avatar_url,omitempty"`
 	Company   *widgetCompany `json:"company,omitempty"`
-	Fields    map[string]any `json:"fields,omitempty"`
+	// VouchedCompany is Company's id when a valid company_hash vouched for it, checked as the
+	// session saw it: the contact's first message then creates and fills the company too.
+	VouchedCompany string         `json:"vouched_company,omitempty"`
+	Fields         map[string]any `json:"fields,omitempty"`
+	Phone          string         `json:"phone,omitempty"`
 }
 
 // merge keeps what the session knew and takes what this request adds; a new verified user id
@@ -45,27 +50,54 @@ func (s sessionIdentity) merge(userID, email, name string) sessionIdentity {
 	return s
 }
 
-// verifiedProfile adds what only a verified session may set: the picture, the company and the
-// widget_ fields, applied when the contact is made (syncProfile).
-func (s sessionIdentity) verifiedProfile(avatar string, company *widgetCompany, fields map[string]any) sessionIdentity {
+// verifiedProfile adds what only a verified session may set: the picture, the company (and
+// whether company_hash vouched for it), the widget_ fields and the phone number, applied when
+// the contact is made (syncProfile, applyVouchedCompany).
+func (s sessionIdentity) verifiedProfile(avatar string, company *widgetCompany, fields map[string]any, phone, vouchedCompany string) sessionIdentity {
 	if s.UserID == "" {
 		return s
 	}
-	if avatar != "" {
+	if avatar != "" && storable(avatar) {
 		s.AvatarURL = avatar
 	}
-	if company != nil {
-		s.Company = company
+	if company != nil && storable(company.ID) && storable(company.Name) && storable(company.Domain) && storable(company.Fields) {
+		s.Company, s.VouchedCompany = company, vouchedCompany
 	}
-	if len(fields) > 0 {
+	if p := cleanPhone(phone); p != "" {
+		s.Phone = p
+	}
+	for k, v := range fields {
+		if !storable(k) || !storable(v) {
+			continue
+		}
 		if s.Fields == nil {
 			s.Fields = map[string]any{}
 		}
-		for k, v := range fields {
-			s.Fields[k] = v
-		}
+		s.Fields[k] = v
 	}
 	return s
+}
+
+// storable reports whether the session's identity can keep v: Postgres's jsonb holds no NUL
+// character. A value that cannot is dropped, as syncProfile skips a value that does not fit.
+func storable(v any) bool {
+	switch x := v.(type) {
+	case string:
+		return !strings.ContainsRune(x, 0)
+	case map[string]any:
+		for k, e := range x {
+			if !storable(k) || !storable(e) {
+				return false
+			}
+		}
+	case []any:
+		for _, e := range x {
+			if !storable(e) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // knownContact is the existing contact of a verified user id, or zero: nothing is made.
@@ -109,12 +141,17 @@ func (h *handler) visitorContact(ctx context.Context, tx pgx.Tx, p *auth.Princip
 			if err := widgetPicture(ctx, h.d, tx, p.WorkspaceID, id, idn.AvatarURL); err != nil {
 				return uuid.Nil, err
 			}
-			if err := syncProfile(ctx, tx, p.WorkspaceID, id, idn.Company, idn.Fields); err != nil {
+			if err := syncProfile(ctx, tx, p.WorkspaceID, id, idn.Company, idn.Fields, idn.Phone); err != nil {
 				return uuid.Nil, err
 			}
 			// The host product vouched for this person: their contact is verified by identity.
 			if err := markIdentityVerified(ctx, tx, p.WorkspaceID, id); err != nil {
 				return uuid.Nil, err
+			}
+			if idn.VouchedCompany != "" {
+				if err := applyVouchedCompany(ctx, tx, p.WorkspaceID, id, idn.VouchedCompany, idn.Company); err != nil {
+					return uuid.Nil, err
+				}
 			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE widget_sessions SET contact_id = $3, identity = '{}' WHERE workspace_id = $1 AND id = $2`,

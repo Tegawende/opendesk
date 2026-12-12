@@ -349,6 +349,15 @@
       "h12": "12-hour (2:05 PM)",
       "h24": "24-hour (14:05)",
       "saved": "Time format saved"
+    },
+    "inbox": {
+      "title": "Inbox",
+      "hint": "Applies to your account, in every browser.",
+      "label": "Inbox layout",
+      "labelHint": "On a wide screen. Split view shows a preview of the focused ticket beside the list. List view shows the list alone, and a click opens the ticket.",
+      "split": "Split view",
+      "list": "List view",
+      "saved": "Inbox layout saved"
     }
   },
   "pages": {
@@ -468,7 +477,7 @@
     "undoOff": "Off",
     "undoSeconds": "{{n}}s",
     "snoozePresets": "Snooze options",
-    "snoozePresetsHint": "The times a ticket’s snooze menu offers, in this order, on each agent’s own clock. Agents can still pick any other day and time.",
+    "snoozePresetsHint": "The times the snooze menu offers on tickets and in Mail, in this order, on each agent’s own clock. Agents can still pick any other day and time.",
     "snoozeKind": "Kind of time",
     "snoozeKindHours": "In … hours",
     "snoozeKindDays": "In … days",
@@ -719,6 +728,10 @@
       "scheduled_reply_failed": {
         "label": "Scheduled replies not sent",
         "hint": "A reply you scheduled could not go out and is back in your drafts"
+      },
+      "reply_not_delivered": {
+        "label": "Replies not delivered",
+        "hint": "A reply you wrote, or one on a ticket assigned to you, did not reach the customer"
       },
       "ai_handoff": {
         "label": "Handoffs to a person",

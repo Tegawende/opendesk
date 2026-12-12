@@ -46,8 +46,10 @@ curl https://api.opendesk.sh/v1/widget/session \
 | `visitor_token` | resume an existing session |
 | `email`, `name` | what the visitor told you |
 | `user_id`, `user_hash` | a [verified identity](/guides/live-chat/identity-verification/): `user_hash` is hex HMAC-SHA256 of `user_id` with the widget secret |
-| `company` | `{ id }`, with a verified identity only: your own id for the user's account. The contact is linked to the company whose `external_id` it is. A company is never created or changed from here, and an unknown id is ignored |
+| `company_hash` | with a verified identity only: hex HMAC-SHA256 of `user_id`, a line feed (`\n`) and `company.id`, with the widget secret. It [vouches for the company](/guides/live-chat/identity-verification/#create-and-fill-in-the-company): `company` may then create it and set its fields. A missing or wrong hash is ignored |
+| `company` | `{ id, name?, domain?, fields? }`, with a verified identity only: your own id for the user's account. The contact is linked to the company whose `external_id` it is, and an unknown id is ignored. With a valid `company_hash`, an unknown id creates the company with `name` (else the id) and `domain`, and `fields` sets its custom fields whose key starts with `widget_`. An existing company's name and domain are never changed from here |
 | `fields` | with a verified identity only: contact custom fields by key. Only keys that start with `widget_` are set; others are ignored |
+| `phone` | with a verified identity only: the user's phone number, set only while the contact has none; more than 50 characters or a control character is ignored |
 
 A session makes no contact. Until the visitor starts a conversation, `contact` is `null`, `ws_token` is empty and the session remembers what you sent (the email, the name, and with a verified identity the user id, picture, company and fields). The first message, or a file attached to it, makes the contact from that; a verified user who already has a contact gets it right away. Call the session again after the first message to get the contact and its socket token (the widget does).
 

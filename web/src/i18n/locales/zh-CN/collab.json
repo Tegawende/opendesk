@@ -45,7 +45,7 @@
       "inbox": "收件箱",
       "teams": "团队",
       "views": "视图",
-      "workspace": "工作区",
+      "workspace": "更多",
       "pages": "页面"
     },
     "show": "显示 {{name}}",
@@ -87,7 +87,7 @@
       "none": "无"
     },
     "pages": {
-      "workspace": "工作区页面",
+      "workspace": "所有人的页面",
       "teamspaces": "团队空间",
       "private": "私有页面",
       "today": "今日笔记",
@@ -99,6 +99,7 @@
   "list": {
     "label": "会话",
     "search": "搜索邮件",
+    "searchIn": "搜索{{place}}",
     "selectAll": "全选",
     "selected_other": "已选择 {{count}} 个",
     "dragging_other": "{{count}} 个会话",
@@ -573,7 +574,10 @@
       "title": "回复方式",
       "hint": "所有人从此账户回复邮件时的默认方式",
       "replyAll": "默认全部回复",
-      "replyAllHint": "从此账户回复时，默认先走“全部回复”。按 r 仍然只回复发件人，按 a 回复所有人。"
+      "replyAllHint": "从此账户回复时，默认先走“全部回复”。按 r 仍然只回复发件人，按 a 回复所有人。",
+      "fileAnswered": "将已回复的邮件移至",
+      "fileAnsweredHint": "有人从 opendesk 回复后，所回复的那封邮件会在回复发出后从收件箱移到此文件夹。之后收到的邮件仍留在收件箱。开启后从服务商自己的应用发送的回复也会这样处理。",
+      "fileAnsweredOff": "留在收件箱"
     },
     "server": "服务器设置",
     "serverHint": "新设置会先测试再保存",
@@ -658,7 +662,8 @@
     "goMail": "转到邮件",
     "compose": "撰写邮件",
     "account": "邮件账户",
-    "group": "邮件"
+    "group": "邮件",
+    "seeAll": "查看“{{query}}”的全部邮件"
   },
   "notifications": {
     "assigned": "{{who}} 给你分配了一个会话",
@@ -1100,7 +1105,7 @@
     },
     "minimal": {
       "name": "极简",
-      "hint": "收藏、收件箱、邮件和页面。团队、视图和工作区会隐藏。"
+      "hint": "收藏、收件箱、邮件和页面。团队、视图和“更多”会隐藏。"
     }
   },
   "section": {

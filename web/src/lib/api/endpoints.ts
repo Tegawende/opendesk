@@ -332,7 +332,7 @@ export const api = {
   me: {
     get: () => http.get<T.Me>("/v1/me", { workspace: false }),
     /** `avatar_url` is an https picture to copy (processed in the background), or "" to remove it. */
-    update: (b: { name?: string; avatar_url?: string; time_format?: T.TimeFormat }) => http.patch<T.User>("/v1/me", b, { workspace: false }),
+    update: (b: { name?: string; avatar_url?: string; time_format?: T.TimeFormat; inbox_layout?: T.InboxLayout }) => http.patch<T.User>("/v1/me", b, { workspace: false }),
     /** PNG, JPEG, GIF or WebP, at most 5 MB. */
     uploadAvatar: (file: File | Blob) => http.put<T.User>("/v1/me/avatar", imageForm(file), { workspace: false }),
     removeAvatar: () => http.del<T.User>("/v1/me/avatar", undefined, { workspace: false }),
@@ -492,8 +492,8 @@ export const api = {
     test: (b: RoutingTestBody) => http.post<T.RoutingTest>("/v1/routing/test", b),
   },
   apiKeys: {
-    ...crud<T.ApiKey, { name: string; scopes: string[]; expires_at?: string | null; private_team_ids?: string[]; record_requests?: boolean; bot_id?: string | null }>("/v1/api-keys"),
-    create: (b: { name: string; scopes: string[]; expires_at?: string | null; private_team_ids?: string[]; record_requests?: boolean; bot_id?: string | null }) =>
+    ...crud<T.ApiKey, { name: string; scopes: string[]; expires_at?: string | null; private_team_ids?: string[]; record_requests?: boolean; bot_id?: string | null; mail_account_ids?: string[] }>("/v1/api-keys"),
+    create: (b: { name: string; scopes: string[]; expires_at?: string | null; private_team_ids?: string[]; record_requests?: boolean; bot_id?: string | null; mail_account_ids?: string[] }) =>
       http.create<T.ApiKey & { secret: string }>("/v1/api-keys", b),
     /** The key's recorded requests, newest first (admins; "Record requests" on the key). */
     requests: (id: string, q?: ListQuery & T.ApiKeyRequestFilter) => http.get<T.Page<T.ApiKeyRequest>>(`/v1/api-keys/${id}/requests`, { query: q }),
@@ -730,6 +730,9 @@ export const api = {
     /** The ticket's template values with me as the agent, and the signature my reply from `mailbox_id` carries. */
     variables: (id: string, mailboxId?: string | null) =>
       http.get<T.TicketVariables>(`/v1/tickets/${id}/variables`, { query: mailboxId ? { mailbox_id: mailboxId } : undefined }),
+    /** The values and signature an email from `mailbox_id` for `team_id` would carry before the ticket exists, with me as the agent. */
+    newVariables: (mailboxId: string, teamId?: string | null) =>
+      http.get<T.TicketVariables>("/v1/tickets/variables", { query: { mailbox_id: mailboxId, ...(teamId ? { team_id: teamId } : {}) } }),
     /** Fills a saved reply for this ticket; `thread` fills it for a side conversation, without the customer's or the ticket's details. */
     render: (id: string, body_html: string, thread?: boolean) =>
       http.post<{ body_html: string }>(`/v1/tickets/${id}/render`, { body_html, thread: thread || undefined }),
@@ -1267,6 +1270,8 @@ export type CollabAccountPatch = {
   /** With handling_enabled turning on: put what is in the inbox now in Needs action (once). */
   mark_inbox_needs_action?: boolean;
   reply_all?: boolean;
+  /** Where answered mail moves from the inbox; "" turns it off. */
+  file_answered_folder_id?: string;
   shared_with?: T.MailAudience;
   imap?: Partial<T.MailImapSettings> & { password?: string; smtp_password?: string };
   /** The address new mail goes out from. */
